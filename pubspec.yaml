@@ -1,0 +1,15 @@
+name: builder_valdrake
+description: "Builder Valdrake APK template"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.9.0
+
+flutter:
+  uses-material-design: true
