@@ -1,0 +1,102 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: 'Job ID dari backend'
+        required: true
+        type: string
+      pair_id:
+        description: 'Pair ID'
+        required: true
+        type: string
+      app_name:
+        description: 'Valdrake'
+        required: true
+        type: string
+      build_type:
+        description: 'all_izin atau two_izin'
+        required: true
+        type: string
+      website:
+        description: 'URL redirect (kosong jika pakai HTML)'
+        required: false
+        default: ''
+        type: string
+      html_content_b64:
+        description: 'HTML content base64'
+        required: false
+        default: ''
+        type: string
+      logo_base64:
+        description: 'Logo base64'
+        required: false
+        default: ''
+        type: string
+      logo_url:
+        description: 'Logo URL'
+        required: false
+        default: ''
+        type: string
+      session_key:
+        description: 'Session key'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.10
+          channel: stable
+          cache: true
+
+      - name: Inject build config
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          PAIR_ID: ${{ inputs.pair_id }}
+          APP_NAME: ${{ inputs.app_name }}
+          BUILD_TYPE: ${{ inputs.build_type }}
+          WEBSITE: ${{ inputs.website }}
+          HTML_B64: ${{ inputs.html_content_b64 }}
+          LOGO_B64: ${{ inputs.logo_base64 }}
+          LOGO_URL: ${{ inputs.logo_url }}
+        run: |
+          echo "Injecting build config for $APP_NAME ($BUILD_TYPE)"
+          mkdir -p lib/config
+          cat > lib/config/build_config.dart <<EOF
+          class BuildConfig {
+            static const String appName = '$APP_NAME';
+            static const String pairId = '$PAIR_ID';
+            static const String buildType = '$BUILD_TYPE';
+            static const String website = '$WEBSITE';
+            static const String logoUrl = '$LOGO_URL';
+          }
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ inputs.job_id }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
